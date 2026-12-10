@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/theme_provider.dart';
@@ -7,13 +8,14 @@ import '../mata_kuliah/mata_kuliah_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-   @override
+  @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   String pencarian = '';
   String filterStatus = 'Semua';
+  int filterMatkul = 0;
 
   final daftarStatus = [
     'Semua',
@@ -100,7 +102,10 @@ class _HomeScreenState extends State<HomeScreen> {
         cocokStatus = t.isLewatTenggat;
       }
 
-      return cocokPencarian && cocokStatus;
+      final cocokMatkul =
+          filterMatkul == 0 || t.mataKuliahId == filterMatkul;
+
+      return cocokPencarian && cocokStatus && cocokMatkul;
     }).toList();
 
     return Scaffold(
@@ -207,6 +212,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     );
                   }).toList(),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Filter Mata Kuliah',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      label: const Text('Semua Mata Kuliah'),
+                      selected: filterMatkul == 0,
+                      onSelected: (dipilih) {
+                        setState(() {
+                          filterMatkul = 0;
+                        });
+                      },
+                    ),
+                    ...mataKuliah.entries.map((mk) {
+                      return FilterChip(
+                        label: Text(mk.value),
+                        selected: filterMatkul == mk.key,
+                        onSelected: (dipilih) {
+                          setState(() {
+                            filterMatkul = dipilih ? mk.key : 0;
+                          });
+                        },
+                      );
+                    }),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 Row(
