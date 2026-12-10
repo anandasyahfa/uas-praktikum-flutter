@@ -1,49 +1,60 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/theme_provider.dart';
+import '../../models/tugas.dart';
 import '../mata_kuliah/mata_kuliah_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const daftarTugas = [
-    {
-      'judul': 'Project UAS Flutter',
-      'matkul': 'Praktikum Pemrograman Perangkat Bergerak',
-      'deadline': '20 Desember 2026',
-      'status': 'Belum Selesai',
-    },
-    {
-      'judul': 'Penyusunan Dokumen SRS',
-      'matkul': 'Rekayasa Kebutuhan Perangkat Lunak',
-      'deadline': '9 Desember 2026',
-      'status': 'Selesai',
-    },
-    {
-      'judul': 'MySQL Function',
-      'matkul': 'Praktikum Basis Data Lanjut',
-      'deadline': '7 Desember 2026',
-      'status': 'Terlambat',
-    },
-    {
-      'judul': 'Project Laravel',
-      'matkul': 'Praktikum Pemrograman Web Lanjut',
-      'deadline': '15 Desember 2026',
-      'status': 'Belum Selesai',
-    },
-    {
-      'judul': 'Analisis Data Statistik',
-      'matkul': 'Statistika',
-      'deadline': '18 Desember 2026',
-      'status': 'Belum Selesai',
-    },
-    {
-      'judul': 'Implementasi REST API',
-      'matkul': 'Praktikum Interoperabilitas',
-      'deadline': '8 Desember 2026',
-      'status': 'Selesai',
-    },
+  static const mataKuliah = {
+    1: 'Pendidikan Pancasila',
+    2: 'Rekayasa Kebutuhan Perangkat Lunak',
+    3: 'Pemrograman Web Lanjut',
+    4: 'Praktikum Pemrograman Web Lanjut',
+    5: 'Pemrograman Perangkat Bergerak',
+    6: 'Praktikum Pemrograman Perangkat Bergerak',
+    7: 'Basis Data Lanjut',
+    8: 'Praktikum Basis Data Lanjut',
+    9: 'Statistika',
+    10: 'Metode dan Model Pengembangan Perangkat Lunak',
+    11: 'Interoperabilitas',
+    12: 'Praktikum Interoperabilitas',
+  };
+
+  static final daftarTugas = [
+    Tugas(
+      mataKuliahId: 6,
+      judul: 'Project UAS Flutter',
+      tenggat: DateTime(2026, 12, 20, 23, 59),
+    ),
+    Tugas(
+      mataKuliahId: 2,
+      judul: 'Penyusunan Dokumen SRS',
+      tenggat: DateTime(2026, 12, 9, 23, 59),
+      isSelesai: true,
+    ),
+    Tugas(
+      mataKuliahId: 8,
+      judul: 'MySQL Function',
+      tenggat: DateTime(2026, 12, 7, 23, 59),
+    ),
+    Tugas(
+      mataKuliahId: 4,
+      judul: 'Project Laravel',
+      tenggat: DateTime(2026, 12, 15, 23, 59),
+    ),
+    Tugas(
+      mataKuliahId: 9,
+      judul: 'Analisis Data Statistik',
+      tenggat: DateTime(2026, 12, 18, 23, 59),
+    ),
+    Tugas(
+      mataKuliahId: 12,
+      judul: 'Implementasi REST API',
+      tenggat: DateTime(2026, 12, 8, 23, 59),
+      isSelesai: true,
+    ),
   ];
 
   @override
@@ -51,10 +62,8 @@ class HomeScreen extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
 
     final total = daftarTugas.length;
-    final selesai = daftarTugas
-        .where((t) => t['status'] == 'Selesai').length;
-    final terlambat = daftarTugas
-        .where((t) => t['status'] == 'Terlambat').length;
+    final selesai = daftarTugas.where((t) => t.isSelesai).length;
+    final terlambat = daftarTugas.where((t) => t.isLewatTenggat).length;
     final belumSelesai = total - selesai;
 
     return Scaffold(
@@ -187,16 +196,20 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget kartuTugas(Map<String, String> tugas) {
-    final status = tugas['status']!;
-
+  Widget kartuTugas(Tugas tugas) {
+    String status = 'Belum Selesai';
     Color warna = Colors.orange;
 
-    if (status == 'Selesai') {
+    if (tugas.isSelesai) {
+      status = 'Selesai';
       warna = Colors.green;
-    } else if (status == 'Terlambat') {
+    } else if (tugas.isLewatTenggat) {
+      status = 'Terlambat';
       warna = Colors.red;
     }
+
+    final namaMk = mataKuliah[tugas.mataKuliahId] ?? 'Tidak diketahui';
+    final tanggal = tugas.tenggat;
 
     return Card(
       elevation: 1,
@@ -207,21 +220,23 @@ class HomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              tugas['judul']!,
+              tugas.judul,
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 5),
-            Text(tugas['matkul']!),
+            Text(namaMk),
             const SizedBox(height: 8),
             Row(
               children: [
                 const Icon(Icons.calendar_today, size: 14),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Tenggat: ${tugas['deadline']}'),
+                  child: Text(
+                    'Tenggat: ${tanggal.day}/${tanggal.month}/${tanggal.year}',
+                  ),
                 ),
               ],
             ),
