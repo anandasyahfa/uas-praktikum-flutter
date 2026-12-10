@@ -7,12 +7,20 @@ import '../mata_kuliah/mata_kuliah_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  @override
+   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   String pencarian = '';
+  String filterStatus = 'Semua';
+
+  final daftarStatus = [
+    'Semua',
+    'Belum Selesai',
+    'Selesai',
+    'Terlambat',
+  ];
 
   final mataKuliah = {
     1: 'Pendidikan Pancasila',
@@ -77,8 +85,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final hasil = daftarTugas.where((t) {
       final namaMk = mataKuliah[t.mataKuliahId] ?? '';
-      return t.judul.toLowerCase().contains(kata) ||
+
+      final cocokPencarian =
+          t.judul.toLowerCase().contains(kata) ||
           namaMk.toLowerCase().contains(kata);
+
+      bool cocokStatus = true;
+
+      if (filterStatus == 'Selesai') {
+        cocokStatus = t.isSelesai;
+      } else if (filterStatus == 'Belum Selesai') {
+        cocokStatus = !t.isSelesai;
+      } else if (filterStatus == 'Terlambat') {
+        cocokStatus = t.isLewatTenggat;
+      }
+
+      return cocokPencarian && cocokStatus;
     }).toList();
 
     return Scaffold(
@@ -165,13 +187,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 const Text(
-                  'Daftar Tugas',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Filter Status',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: daftarStatus.map((status) {
+                    return FilterChip(
+                      label: Text(status),
+                      selected: filterStatus == status,
+                      onSelected: (dipilih) {
+                        setState(() {
+                          filterStatus = dipilih ? status : 'Semua';
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Daftar Tugas',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text('${hasil.length} tugas'),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 if (hasil.isEmpty)
