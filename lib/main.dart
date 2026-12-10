@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/theme_provider.dart';
 import 'viewmodels/mata_kuliah_viewmodel.dart';
+import 'viewmodels/tugas_viewmodel.dart';
 import 'views/home/home_screen.dart';
 
 void main() {
@@ -11,6 +12,7 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => MataKuliahViewModel()),
+        ChangeNotifierProvider(create: (_) => TugasViewModel()),
       ],
       child: const MyApp(),
     ),
