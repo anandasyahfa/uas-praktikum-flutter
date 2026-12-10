@@ -4,10 +4,17 @@ import '../../core/theme/theme_provider.dart';
 import '../../models/tugas.dart';
 import '../mata_kuliah/mata_kuliah_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static const mataKuliah = {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String pencarian = '';
+
+  final mataKuliah = {
     1: 'Pendidikan Pancasila',
     2: 'Rekayasa Kebutuhan Perangkat Lunak',
     3: 'Pemrograman Web Lanjut',
@@ -22,7 +29,7 @@ class HomeScreen extends StatelessWidget {
     12: 'Praktikum Interoperabilitas',
   };
 
-  static final daftarTugas = [
+  final daftarTugas = [
     Tugas(
       mataKuliahId: 6,
       judul: 'Project UAS Flutter',
@@ -59,12 +66,20 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
+    final tema = context.watch<ThemeProvider>();
 
     final total = daftarTugas.length;
     final selesai = daftarTugas.where((t) => t.isSelesai).length;
     final terlambat = daftarTugas.where((t) => t.isLewatTenggat).length;
     final belumSelesai = total - selesai;
+
+    final kata = pencarian.trim().toLowerCase();
+
+    final hasil = daftarTugas.where((t) {
+      final namaMk = mataKuliah[t.mataKuliahId] ?? '';
+      return t.judul.toLowerCase().contains(kata) ||
+          namaMk.toLowerCase().contains(kata);
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -85,11 +100,9 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Ganti Tema',
             icon: Icon(
-              themeProvider.isDarkMode
-                  ? Icons.light_mode
-                  : Icons.dark_mode,
+              tema.isDarkMode ? Icons.light_mode : Icons.dark_mode,
             ),
-            onPressed: () => themeProvider.toggleTheme(),
+            onPressed: () => tema.toggleTheme(),
           ),
         ],
       ),
@@ -113,44 +126,46 @@ class HomeScreen extends StatelessWidget {
                 GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount:
-                        MediaQuery.of(context).size.width > 700
-                            ? 4
-                            : 2,
+                        MediaQuery.of(context).size.width > 700 ? 4 : 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     mainAxisExtent: 130,
                   ),
                   children: [
                     kartuRingkasan(
-                      'Total Tugas',
-                      total,
-                      Icons.assignment,
-                      Colors.blue,
+                      'Total Tugas', total,
+                      Icons.assignment, Colors.blue,
                     ),
                     kartuRingkasan(
-                      'Belum Selesai',
-                      belumSelesai,
-                      Icons.access_time,
-                      Colors.orange,
+                      'Belum Selesai', belumSelesai,
+                      Icons.access_time, Colors.orange,
                     ),
                     kartuRingkasan(
-                      'Selesai',
-                      selesai,
-                      Icons.check_circle,
-                      Colors.green,
+                      'Selesai', selesai,
+                      Icons.check_circle, Colors.green,
                     ),
                     kartuRingkasan(
-                      'Terlambat',
-                      terlambat,
-                      Icons.warning,
-                      Colors.red,
+                      'Terlambat', terlambat,
+                      Icons.warning, Colors.red,
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'Cari tugas kuliah...',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      pencarian = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
                 const Text(
                   'Daftar Tugas',
                   style: TextStyle(
@@ -159,7 +174,12 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ...daftarTugas.map((tugas) => kartuTugas(tugas)),
+                if (hasil.isEmpty)
+                  const Center(
+                    child: Text('Tugas tidak ditemukan'),
+                  )
+                else
+                  ...hasil.map((tugas) => kartuTugas(tugas)),
               ],
             ),
           ),
@@ -181,7 +201,6 @@ class HomeScreen extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: warna, size: 28),
-          const SizedBox(height: 5),
           Text(
             '$jumlah',
             style: TextStyle(
@@ -212,7 +231,6 @@ class HomeScreen extends StatelessWidget {
     final tanggal = tugas.tenggat;
 
     return Card(
-      elevation: 1,
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
