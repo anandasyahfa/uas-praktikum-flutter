@@ -2,12 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../models/tugas.dart';
 import '../repositories/tugas_repository.dart';
 
-enum TugasState {
-  loading,
-  kosong,
-  berhasil,
-  gagal,
-}
+enum TugasState { loading, kosong, berhasil, gagal }
 
 enum FilterStatusTugas {
   semua('Semua'),
@@ -66,8 +61,7 @@ class TugasViewModel extends ChangeNotifier {
   int get totalTugas => _semuaTugas.length;
   int get jumlahSelesai => _semuaTugas.where((t) => t.isSelesai).length;
   int get jumlahBelumSelesai => _semuaTugas.where((t) => !t.isSelesai).length;
-  int get jumlahLewatTenggat =>
-      _semuaTugas.where(isTugasLewatTenggat).length;
+  int get jumlahLewatTenggat => _semuaTugas.where(isTugasLewatTenggat).length;
 
   List<Tugas> get daftarTugas {
     final kata = _kataKunciPencarian.trim().toLowerCase();
@@ -80,7 +74,7 @@ class TugasViewModel extends ChangeNotifier {
 
       final cocokStatus = switch (_filterStatus) {
         FilterStatusTugas.semua => true,
-        FilterStatusTugas.belumSelesai => !tugas.isSelesai,
+        FilterStatusTugas.belumSelesai =>!tugas.isSelesai && !isTugasLewatTenggat(tugas),
         FilterStatusTugas.selesai => tugas.isSelesai,
         FilterStatusTugas.lewatTenggat => isTugasLewatTenggat(tugas),
       };
@@ -89,8 +83,9 @@ class TugasViewModel extends ChangeNotifier {
       if (kata.isNotEmpty) {
         final namaMk = _petaNamaMataKuliah[tugas.mataKuliahId] ?? '';
         final cocokJudul = tugas.judul.toLowerCase().contains(kata);
-        final cocokDeskripsi =
-            (tugas.deskripsi ?? '').toLowerCase().contains(kata);
+        final cocokDeskripsi = (tugas.deskripsi ?? '').toLowerCase().contains(
+          kata,
+        );
         final cocokMk = namaMk.toLowerCase().contains(kata);
         if (!cocokJudul && !cocokDeskripsi && !cocokMk) {
           return false;
@@ -116,8 +111,9 @@ class TugasViewModel extends ChangeNotifier {
   }
 
   void setFilterMataKuliah(int? mataKuliahId) {
-    _filterMataKuliahId =
-        (mataKuliahId != null && mataKuliahId > 0) ? mataKuliahId : null;
+    _filterMataKuliahId = (mataKuliahId != null && mataKuliahId > 0)
+        ? mataKuliahId
+        : null;
     _terapkanPerubahanFilter();
   }
 
@@ -180,31 +176,25 @@ class TugasViewModel extends ChangeNotifier {
     pesanGagal: 'Gagal menambahkan tugas',
   );
 
-  Future<void> ubahTugas(Tugas tugas) => _jalankanMutasi(
-    () async {
-      if (tugas.id == null) {
-        throw Exception('ID tugas tidak ditemukan.');
-      }
-      await _repository.updateTugas(tugas);
-    },
-    pesanGagal: 'Gagal memperbarui tugas',
-  );
+  Future<void> ubahTugas(Tugas tugas) => _jalankanMutasi(() async {
+    if (tugas.id == null) {
+      throw Exception('ID tugas tidak ditemukan.');
+    }
+    await _repository.updateTugas(tugas);
+  }, pesanGagal: 'Gagal memperbarui tugas');
 
   Future<void> hapusTugas(int id) => _jalankanMutasi(
     () => _repository.deleteTugas(id),
     pesanGagal: 'Gagal menghapus tugas',
   );
 
-  Future<void> toggleStatusSelesai(Tugas tugas) => _jalankanMutasi(
-    () async {
-      final id = tugas.id;
-      if (id == null) {
-        throw Exception('ID tugas tidak ditemukan.');
-      }
-      await _repository.toggleStatusSelesai(id, !tugas.isSelesai);
-    },
-    pesanGagal: 'Gagal mengubah status tugas',
-  );
+  Future<void> toggleStatusSelesai(Tugas tugas) => _jalankanMutasi(() async {
+    final id = tugas.id;
+    if (id == null) {
+      throw Exception('ID tugas tidak ditemukan.');
+    }
+    await _repository.toggleStatusSelesai(id, !tugas.isSelesai);
+  }, pesanGagal: 'Gagal mengubah status tugas');
 
   Future<void> _jalankanMutasi(
     Future<void> Function() aksi, {

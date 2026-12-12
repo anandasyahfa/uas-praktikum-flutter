@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/theme_provider.dart';
+import '../../models/mata_kuliah.dart';
 import '../../models/tugas.dart';
+import '../../viewmodels/mata_kuliah_viewmodel.dart';
+import '../../viewmodels/tugas_viewmodel.dart';
 import '../mata_kuliah/mata_kuliah_screen.dart';
+import '../tugas/form_tugas_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,94 +16,94 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String pencarian = '';
-  String filterStatus = 'Semua';
-  int filterMatkul = 0;
   final GlobalKey _daftarTugasKey = GlobalKey();
+  final TextEditingController _searchController = TextEditingController();
 
-  final daftarStatus = ['Semua', 'Belum Selesai', 'Selesai', 'Terlambat'];
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      if (!mounted) return;
+      final mkVm = context.read<MataKuliahViewModel>();
+      final tugasVm = context.read<TugasViewModel>();
+      await mkVm.loadMataKuliah();
+      _sinkronkanPetaMataKuliah(mkVm.daftarMataKuliah);
+      await tugasVm.loadTugas();
+    });
+  }
 
-  final mataKuliah = {
-    1: 'Pendidikan Pancasila',
-    2: 'Rekayasa Kebutuhan Perangkat Lunak',
-    3: 'Pemrograman Web Lanjut',
-    4: 'Praktikum Pemrograman Web Lanjut',
-    5: 'Pemrograman Perangkat Bergerak',
-    6: 'Praktikum Pemrograman Perangkat Bergerak',
-    7: 'Basis Data Lanjut',
-    8: 'Praktikum Basis Data Lanjut',
-    9: 'Statistika',
-    10: 'Metode dan Model Pengembangan Perangkat Lunak',
-    11: 'Interoperabilitas',
-    12: 'Praktikum Interoperabilitas',
-  };
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-  final daftarTugas = [
-    Tugas(
-      mataKuliahId: 6,
-      judul: 'Project UAS Flutter',
-      tenggat: DateTime(2026, 12, 20, 23, 59),
-    ),
-    Tugas(
-      mataKuliahId: 2,
-      judul: 'Penyusunan Dokumen SRS',
-      tenggat: DateTime(2026, 12, 9, 23, 59),
-      isSelesai: true,
-    ),
-    Tugas(
-      mataKuliahId: 8,
-      judul: 'MySQL Function',
-      tenggat: DateTime(2026, 12, 7, 23, 59),
-    ),
-    Tugas(
-      mataKuliahId: 4,
-      judul: 'Project Laravel',
-      tenggat: DateTime(2026, 12, 15, 23, 59),
-    ),
-    Tugas(
-      mataKuliahId: 9,
-      judul: 'Analisis Data Statistik',
-      tenggat: DateTime(2026, 12, 18, 23, 59),
-    ),
-    Tugas(
-      mataKuliahId: 12,
-      judul: 'Implementasi REST API',
-      tenggat: DateTime(2026, 12, 8, 23, 59),
-      isSelesai: true,
-    ),
-  ];
+  void _sinkronkanPetaMataKuliah(List<MataKuliah> listMk) {
+    final peta = <int, String>{};
+    for (final mk in listMk) {
+      if (mk.id != null) {
+        peta[mk.id!] = mk.namaMk;
+      }
+    }
+    context.read<TugasViewModel>().setPetaNamaMataKuliah(peta);
+  }
+
+  Future<void> _bukaFormTugas(
+    List<MataKuliah> listMk, {
+    Tugas? tugasEdit,
+  }) async {
+    if (listMk.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tambahkan minimal 1 Mata Kuliah dulu lewat ikon buku di kanan atas.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final tugasVm = context.read<TugasViewModel>();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormTugasScreen(
+          daftarMataKuliah: listMk,
+          tugas: tugasEdit,
+          onSimpan: (tugasBaru) async {
+            if (tugasEdit == null) {
+              await tugasVm.tambahTugas(tugasBaru);
+            } else {
+              await tugasVm.ubahTugas(tugasBaru);
+            }
+          },
+          onHapus: tugasEdit != null
+              ? (id) async {
+                  await tugasVm.hapusTugas(id);
+                }
+              : null,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final tema = context.watch<ThemeProvider>();
+    final mkVm = context.watch<MataKuliahViewModel>();
+    final tugasVm = context.watch<TugasViewModel>();
 
-    final total = daftarTugas.length;
-    final selesai = daftarTugas.where((t) => t.isSelesai).length;
-    final terlambat = daftarTugas.where((t) => t.isLewatTenggat).length;
+    final listMk = mkVm.daftarMataKuliah;
+    final petaMk = <int, String>{
+      for (final mk in listMk)
+        if (mk.id != null) mk.id!: mk.namaMk,
+    };
+
+    final total = tugasVm.totalTugas;
+    final selesai = tugasVm.jumlahSelesai;
+    final terlambat = tugasVm.jumlahLewatTenggat;
     final belumSelesai = total - selesai - terlambat;
-    final kata = pencarian.trim().toLowerCase();
-
-    final hasil = daftarTugas.where((t) {
-      final namaMk = mataKuliah[t.mataKuliahId] ?? '';
-
-      final cocokPencarian =
-          t.judul.toLowerCase().contains(kata) ||
-          namaMk.toLowerCase().contains(kata);
-
-      bool cocokStatus = true;
-
-      if (filterStatus == 'Selesai') {
-        cocokStatus = t.isSelesai;
-      } else if (filterStatus == 'Belum Selesai') {
-        cocokStatus = !t.isSelesai && !t.isLewatTenggat;
-      } else if (filterStatus == 'Terlambat') {
-        cocokStatus = t.isLewatTenggat;
-      }
-
-      final cocokMatkul = filterMatkul == 0 || t.mataKuliahId == filterMatkul;
-
-      return cocokPencarian && cocokStatus && cocokMatkul;
-    }).toList();
+    final hasil = tugasVm.daftarTugas;
 
     return Scaffold(
       appBar: AppBar(
@@ -108,11 +112,15 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Kelola Mata Kuliah',
             icon: const Icon(Icons.book),
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const MataKuliahScreen()),
               );
+              if (!mounted) return;
+              await mkVm.loadMataKuliah();
+              _sinkronkanPetaMataKuliah(mkVm.daftarMataKuliah);
+              await tugasVm.loadTugas();
             },
           ),
           IconButton(
@@ -122,8 +130,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _bukaFormTugas(listMk),
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah Tugas'),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
@@ -140,9 +153,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: MediaQuery.of(context).size.width > 700
-                        ? 4
-                        : 2,
+                    crossAxisCount:
+                        MediaQuery.of(context).size.width > 700 ? 4 : 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     mainAxisExtent: 130,
@@ -153,43 +165,49 @@ class _HomeScreenState extends State<HomeScreen> {
                       total,
                       Icons.assignment,
                       Colors.blue,
-                      'Semua',
+                      FilterStatusTugas.semua,
                     ),
                     kartuRingkasan(
                       'Belum Selesai',
-                      belumSelesai,
+                      belumSelesai < 0 ? 0 : belumSelesai,
                       Icons.access_time,
                       Colors.orange,
-                      'Belum Selesai',
+                      FilterStatusTugas.belumSelesai,
                     ),
                     kartuRingkasan(
                       'Selesai',
                       selesai,
                       Icons.check_circle,
                       Colors.green,
-                      'Selesai',
+                      FilterStatusTugas.selesai,
                     ),
                     kartuRingkasan(
                       'Terlambat',
                       terlambat,
                       Icons.warning,
                       Colors.red,
-                      'Terlambat',
+                      FilterStatusTugas.lewatTenggat,
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
                 TextField(
-                  decoration: const InputDecoration(
+                  controller: _searchController,
+                  decoration: InputDecoration(
                     hintText: 'Cari tugas kuliah...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: tugasVm.kataKunciPencarian.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              tugasVm.setKataKunciPencarian('');
+                            },
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
                   ),
-                  onChanged: (value) {
-                    setState(() {
-                      pencarian = value;
-                    });
-                  },
+                  onChanged: (value) => tugasVm.setKataKunciPencarian(value),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -200,14 +218,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: daftarStatus.map((status) {
+                  children: FilterStatusTugas.values.map((status) {
                     return FilterChip(
-                      label: Text(status),
-                      selected: filterStatus == status,
+                      label: Text(status.label),
+                      selected: tugasVm.filterStatus == status,
                       onSelected: (dipilih) {
-                        setState(() {
-                          filterStatus = dipilih ? status : 'Semua';
-                        });
+                        tugasVm.setFilterStatus(
+                          dipilih ? status : FilterStatusTugas.semua,
+                        );
                       },
                     );
                   }).toList(),
@@ -224,21 +242,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     FilterChip(
                       label: const Text('Semua Mata Kuliah'),
-                      selected: filterMatkul == 0,
-                      onSelected: (dipilih) {
-                        setState(() {
-                          filterMatkul = 0;
-                        });
-                      },
+                      selected: tugasVm.filterMataKuliahId == null,
+                      onSelected: (_) => tugasVm.setFilterMataKuliah(null),
                     ),
-                    ...mataKuliah.entries.map((mk) {
+                    ...listMk.where((mk) => mk.id != null).map((mk) {
                       return FilterChip(
-                        label: Text(mk.value),
-                        selected: filterMatkul == mk.key,
+                        label: Text(mk.namaMk),
+                        selected: tugasVm.filterMataKuliahId == mk.id,
                         onSelected: (dipilih) {
-                          setState(() {
-                            filterMatkul = dipilih ? mk.key : 0;
-                          });
+                          tugasVm.setFilterMataKuliah(dipilih ? mk.id : null);
                         },
                       );
                     }),
@@ -260,10 +272,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (hasil.isEmpty)
-                  const Center(child: Text('Tugas tidak ditemukan'))
+                if (tugasVm.isLoading)
+                  const Center(child: CircularProgressIndicator())
+                else if (hasil.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: Text(
+                        tugasVm.hasDataAsli
+                            ? 'Tugas tidak ditemukan sesuai filter'
+                            : 'Belum ada tugas. Ketuk "+ Tambah Tugas" untuk mulai.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
                 else
-                  ...hasil.map((tugas) => kartuTugas(tugas)),
+                  ...hasil.map((tugas) => kartuTugas(tugas, petaMk, listMk)),
               ],
             ),
           ),
@@ -277,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
     int jumlah,
     IconData icon,
     Color warna,
-    String targetStatus,
+    FilterStatusTugas targetStatus,
   ) {
     return Card(
       color: warna.withValues(alpha: 0.12),
@@ -285,16 +309,14 @@ class _HomeScreenState extends State<HomeScreen> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          setState(() {
-            filterStatus = targetStatus;
-          });
+          context.read<TugasViewModel>().setFilterStatus(targetStatus);
           if (_daftarTugasKey.currentContext != null) {
-         Scrollable.ensureVisible(
-           _daftarTugasKey.currentContext!,
-           duration: const Duration(milliseconds: 400),
-           curve: Curves.easeInOut,
-         );
-       }
+            Scrollable.ensureVisible(
+              _daftarTugasKey.currentContext!,
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeInOut,
+            );
+          }
         },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -315,19 +337,24 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget kartuTugas(Tugas tugas) {
+  Widget kartuTugas(
+    Tugas tugas,
+    Map<int, String> petaMk,
+    List<MataKuliah> listMk,
+  ) {
+    final tugasVm = context.read<TugasViewModel>();
     String status = 'Belum Selesai';
     Color warna = Colors.orange;
 
     if (tugas.isSelesai) {
       status = 'Selesai';
       warna = Colors.green;
-    } else if (tugas.isLewatTenggat) {
+    } else if (tugasVm.isTugasLewatTenggat(tugas)) {
       status = 'Terlambat';
       warna = Colors.red;
     }
 
-    final namaMk = mataKuliah[tugas.mataKuliahId] ?? 'Tidak diketahui';
+    final namaMk = petaMk[tugas.mataKuliahId] ?? 'Tidak diketahui';
     final tanggal = tugas.tenggat;
 
     return Card(
@@ -337,12 +364,47 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              tugas.judul,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Checkbox(
+                  value: tugas.isSelesai,
+                  onChanged: (_) => tugasVm.toggleStatusSelesai(tugas),
+                ),
+                Expanded(
+                  child: Text(
+                    tugas.judul,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      decoration:
+                          tugas.isSelesai ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Edit Tugas',
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  onPressed: () => _bukaFormTugas(listMk, tugasEdit: tugas),
+                ),
+                IconButton(
+                  tooltip: 'Hapus Tugas',
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  onPressed: () async {
+                    if (tugas.id != null) {
+                      await tugasVm.hapusTugas(tugas.id!);
+                    }
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: 5),
             Text(namaMk),
+            if (tugas.deskripsi != null && tugas.deskripsi!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                tugas.deskripsi!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               children: [
@@ -356,16 +418,26 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: warna,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                status,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
-              ),
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: warna,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    status,
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Chip(
+                  label: Text('Prioritas: ${tugas.prioritas}'),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
             ),
           ],
         ),
