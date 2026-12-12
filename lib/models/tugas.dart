@@ -17,7 +17,51 @@ class Tugas {
     this.isSelesai = false,
   });
 
-  bool get isLewatTenggat => !isSelesai && tenggat.isBefore(DateTime.now());
+  bool get isLewatTenggat => isLewatTenggatPada(DateTime.now());
+
+  // Tenggat tanpa jam (00:00:00 dari date picker) baru terlambat setelah harinya lewat.
+  bool isLewatTenggatPada(DateTime referensi) {
+    if (isSelesai) return false;
+
+    final hanyaTanggal =
+        tenggat.hour == 0 &&
+        tenggat.minute == 0 &&
+        tenggat.second == 0 &&
+        tenggat.millisecond == 0 &&
+        tenggat.microsecond == 0;
+
+    if (hanyaTanggal) {
+      final awalHariReferensi = DateTime(
+        referensi.year,
+        referensi.month,
+        referensi.day,
+      );
+      return tenggat.isBefore(awalHariReferensi);
+    }
+
+    return tenggat.isBefore(referensi);
+  }
+
+  Tugas copyWith({
+    int? id,
+    int? mataKuliahId,
+    String? judul,
+    String? deskripsi,
+    bool clearDeskripsi = false,
+    DateTime? tenggat,
+    String? prioritas,
+    bool? isSelesai,
+  }) {
+    return Tugas(
+      id: id ?? this.id,
+      mataKuliahId: mataKuliahId ?? this.mataKuliahId,
+      judul: judul ?? this.judul,
+      deskripsi: clearDeskripsi ? null : (deskripsi ?? this.deskripsi),
+      tenggat: tenggat ?? this.tenggat,
+      prioritas: prioritas ?? this.prioritas,
+      isSelesai: isSelesai ?? this.isSelesai,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return {
