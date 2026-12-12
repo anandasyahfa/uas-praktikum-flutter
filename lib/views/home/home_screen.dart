@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/theme_provider.dart';
@@ -16,13 +15,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String pencarian = '';
   String filterStatus = 'Semua';
   int filterMatkul = 0;
+  final GlobalKey _daftarTugasKey = GlobalKey();
 
-  final daftarStatus = [
-    'Semua',
-    'Belum Selesai',
-    'Selesai',
-    'Terlambat',
-  ];
+  final daftarStatus = ['Semua', 'Belum Selesai', 'Selesai', 'Terlambat'];
 
   final mataKuliah = {
     1: 'Pendidikan Pancasila',
@@ -81,8 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final total = daftarTugas.length;
     final selesai = daftarTugas.where((t) => t.isSelesai).length;
     final terlambat = daftarTugas.where((t) => t.isLewatTenggat).length;
-    final belumSelesai = total - selesai;
-
+    final belumSelesai = total - selesai - terlambat;
     final kata = pencarian.trim().toLowerCase();
 
     final hasil = daftarTugas.where((t) {
@@ -97,13 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (filterStatus == 'Selesai') {
         cocokStatus = t.isSelesai;
       } else if (filterStatus == 'Belum Selesai') {
-        cocokStatus = !t.isSelesai;
+        cocokStatus = !t.isSelesai && !t.isLewatTenggat;
       } else if (filterStatus == 'Terlambat') {
         cocokStatus = t.isLewatTenggat;
       }
 
-      final cocokMatkul =
-          filterMatkul == 0 || t.mataKuliahId == filterMatkul;
+      final cocokMatkul = filterMatkul == 0 || t.mataKuliahId == filterMatkul;
 
       return cocokPencarian && cocokStatus && cocokMatkul;
     }).toList();
@@ -118,17 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const MataKuliahScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const MataKuliahScreen()),
               );
             },
           ),
           IconButton(
             tooltip: 'Ganti Tema',
-            icon: Icon(
-              tema.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-            ),
+            icon: Icon(tema.isDarkMode ? Icons.light_mode : Icons.dark_mode),
             onPressed: () => tema.toggleTheme(),
           ),
         ],
@@ -143,10 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Text(
                   'Dashboard',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                 ),
                 const Text('Ringkasan tugas kuliah kamu'),
                 const SizedBox(height: 20),
@@ -154,28 +140,41 @@ class _HomeScreenState extends State<HomeScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount:
-                        MediaQuery.of(context).size.width > 700 ? 4 : 2,
+                    crossAxisCount: MediaQuery.of(context).size.width > 700
+                        ? 4
+                        : 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     mainAxisExtent: 130,
                   ),
                   children: [
                     kartuRingkasan(
-                      'Total Tugas', total,
-                      Icons.assignment, Colors.blue,
+                      'Total Tugas',
+                      total,
+                      Icons.assignment,
+                      Colors.blue,
+                      'Semua',
                     ),
                     kartuRingkasan(
-                      'Belum Selesai', belumSelesai,
-                      Icons.access_time, Colors.orange,
+                      'Belum Selesai',
+                      belumSelesai,
+                      Icons.access_time,
+                      Colors.orange,
+                      'Belum Selesai',
                     ),
                     kartuRingkasan(
-                      'Selesai', selesai,
-                      Icons.check_circle, Colors.green,
+                      'Selesai',
+                      selesai,
+                      Icons.check_circle,
+                      Colors.green,
+                      'Selesai',
                     ),
                     kartuRingkasan(
-                      'Terlambat', terlambat,
-                      Icons.warning, Colors.red,
+                      'Terlambat',
+                      terlambat,
+                      Icons.warning,
+                      Colors.red,
+                      'Terlambat',
                     ),
                   ],
                 ),
@@ -247,6 +246,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 20),
                 Row(
+                  key: _daftarTugasKey,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
@@ -261,9 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (hasil.isEmpty)
-                  const Center(
-                    child: Text('Tugas tidak ditemukan'),
-                  )
+                  const Center(child: Text('Tugas tidak ditemukan'))
                 else
                   ...hasil.map((tugas) => kartuTugas(tugas)),
               ],
@@ -279,24 +277,40 @@ class _HomeScreenState extends State<HomeScreen> {
     int jumlah,
     IconData icon,
     Color warna,
+    String targetStatus,
   ) {
     return Card(
       color: warna.withValues(alpha: 0.12),
       elevation: 0,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: warna, size: 28),
-          Text(
-            '$jumlah',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: warna,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            filterStatus = targetStatus;
+          });
+          if (_daftarTugasKey.currentContext != null) {
+         Scrollable.ensureVisible(
+           _daftarTugasKey.currentContext!,
+           duration: const Duration(milliseconds: 400),
+           curve: Curves.easeInOut,
+         );
+       }
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: warna, size: 28),
+            Text(
+              '$jumlah',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: warna,
+              ),
             ),
-          ),
-          Text(judul, textAlign: TextAlign.center),
-        ],
+            Text(judul, textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }
@@ -325,10 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text(
               tugas.judul,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 5),
             Text(namaMk),
@@ -346,20 +357,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: warna,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 status,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
           ],
