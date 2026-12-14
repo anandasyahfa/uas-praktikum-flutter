@@ -24,7 +24,6 @@ Video produk yang menjelaskan masalah pengguna dan menunjukkan aplikasi berjalan
 
 [Tonton video demo di Google Drive](https://drive.google.com/file/d/1g_TFrt5PhstiEGw8UBTm_6j8H1K86y2D/view?usp=sharing)
 
-Jika tautan tidak bisa dibuka, pastikan akses berkas diatur ke **Siapa saja yang memiliki link**.
 ## Prasyarat
 
 - Flutter SDK terpasang (cek dengan `flutter doctor`).
