@@ -22,7 +22,7 @@ Aplikasi ini membantu mencatat mata kuliah dan melihat ringkasan tugas kuliah. D
 
 Video produk yang menjelaskan masalah pengguna dan menunjukkan aplikasi berjalan di HP:
 
-[Tonton video demo di Google Drive](https://drive.google.com/file/d/1g_TFrt5PhstiEGw8UBTm_6j8H1K86y2D/view?usp=sharing)
+[Tonton video demo di Google Drive](https://drive.google.com/drive/folders/1s5RVHeQ61Xg3QaJzuu9vWmJ2XVYcCniB?usp=sharing)
 
 ## Prasyarat
 
